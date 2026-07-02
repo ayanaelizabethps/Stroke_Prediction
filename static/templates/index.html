@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Stroke Prediction</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            overflow-x: hidden;
+            background: #07121f;
+            color: white;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 60px;
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            color: #00d9ff;
+        }
+        .nav-links {
+            display: flex;
+            gap: 40px;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: white;
+            font-size: 17px;
+            transition: 0.4s;
+        }
+        .nav-links a:hover {
+            color: #00d9ff;
+        }
+
+        /* HERO SECTION */
+        .hero {
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 130px 80px;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        /* BACKGROUND IMAGE */
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(rgba(7, 18, 31, 0.5), rgba(7, 18, 31, 0.7)),
+                url('../static/ai_background.png');
+            background-size: cover;
+            background-position: center;
+            z-index: -3;
+            animation: zoomBackground 20s infinite alternate linear;
+        }
+
+        @keyframes zoomBackground {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.15); }
+        }
+
+        /* SCANNING LINE EFFECT */
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: -100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, rgba(0, 217, 255, 0.05), transparent);
+            z-index: -2;
+            animation: scan 6s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: -100%; }
+            100% { top: 100%; }
+        }
+
+        /* FLOATING PARTICLES */
+        .particles {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .particle {
+            position: absolute;
+            background: #00d9ff;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: moveParticle var(--duration) linear infinite;
+        }
+        @keyframes moveParticle {
+            0% { transform: translate(0, 0); opacity: 0; }
+            20% { opacity: 0.4; }
+            80% { opacity: 0.4; }
+            100% { transform: translate(var(--x), var(--y)); opacity: 0; }
+        }
+
+        /* LEFT CONTENT */
+        .hero-text {
+            width: 45%; /* REDUCED FROM 48% to reduce column size */
+            animation: slideLeft 1.2s ease;
+        }
+        @keyframes slideLeft {
+            from { opacity: 0; transform: translateX(-80px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .hero-text h1 {
+            font-size: 60px; /* Reduced slightly */
+            line-height: 1.1;
+            margin-bottom: 25px;
+        }
+        .hero-text span {
+            color: #00d9ff;
+        }
+        .hero-text p {
+            font-size: 17px;
+            line-height: 1.8;
+            color: #d7d7d7;
+            margin-bottom: 35px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 15px 35px;
+            background: #00d9ff;
+            color: #07121f;
+            text-decoration: none;
+            border-radius: 40px;
+            font-weight: 600;
+            transition: 0.4s;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 217, 255, 0.7);
+        }
+
+        /* FORM CARD */
+        .card {
+            width: 380px; /* REDUCED FORM SIZE (from 430px) */
+            max-height: 85vh;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 25px 30px; /* REDUCED PADDING */
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: slideRight 1.2s ease;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+        }
+        .card::-webkit-scrollbar {
+            width: 5px;
+        }
+        .card::-webkit-scrollbar-thumb {
+            background: #00d9ff;
+            border-radius: 10px;
+        }
+        @keyframes slideRight {
+            from { opacity: 0; transform: translateX(80px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .card h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #00d9ff;
+            font-size: 22px;
+        }
+        
+        /* TWO COLUMN LAYOUT FOR INPUTS TO REDUCE HEIGHT */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .input-box.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .input-box {
+            margin-bottom: 0px; /* Managed by grid gap */
+        }
+        .input-box input,
+        .input-box select {
+            width: 100%;
+            padding: 12px; /* Reduced from 15px */
+            border: none;
+            outline: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            color: white;
+            font-size: 14px;
+        }
+        .input-box input::placeholder {
+            color: #ddd;
+        }
+        .input-box option {
+            color: black;
+        }
+
+        /* BUTTON */
+        .predict-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: #00d9ff;
+            color: #07121f;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.4s;
+            margin-top: 15px; /* Added margin */
+        }
+        .predict-btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 25px rgba(0, 217, 255, 0.7);
+        }
+
+        /* RESULT */
+        .result {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* ABOUT SECTION */
+        .about {
+            background: #081522;
+            padding: 120px 80px;
+        }
+        .about h2 {
+            font-size: 45px;
+            color: #00d9ff;
+            margin-bottom: 30px;
+        }
+        .about p {
+            font-size: 17px;
+            line-height: 2;
+            color: #d5d5d5;
+        }
+
+        /* CONTACT */
+        .contact {
+            background: #061019;
+            padding: 80px;
+            text-align: center;
+        }
+        .contact h2 {
+            color: #00d9ff;
+            font-size: 40px;
+            margin-bottom: 20px;
+        }
+        .contact p {
+            font-size: 17px;
+            color: #d0d0d0;
+            margin-bottom: 10px;
+        }
+
+        /* RESPONSIVE */
+        @media(max-width:1100px) {
+            .hero {
+                flex-direction: column;
+                text-align: center;
+                gap: 50px;
+            }
+            .hero-text {
+                width: 100%;
+            }
+            .hero-text h1 {
+                font-size: 50px;
+            }
+        }
+        @media(max-width:700px) {
+            .navbar {
+                flex-direction: column;
+                gap: 15px;
+                padding: 20px;
+            }
+            .hero {
+                padding: 160px 20px 50px;
+            }
+            .hero-text h1 {
+                font-size: 38px;
+            }
+            .card {
+                width: 100%;
+            }
+            .about {
+                padding: 100px 25px;
+            }
+            .contact {
+                padding: 60px 20px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="logo">AI Stroke Predictor</div>
+        <div class="nav-links">
+            <a href="#">Home</a>
+            <a href="#about">About</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+
+        <!-- DYNAMIC MOVEMENTS -->
+        <div class="particles" id="particles"></div>
+
+        <!-- LEFT CONTENT -->
+        <div class="hero-text">
+            <h1>
+                ⚠️ Predict <span>Stroke Risk</span><br>
+                Using AI Technology
+            </h1>
+            <p>
+                AI-powered healthcare platform designed to predict stroke risk
+                using intelligent machine learning analysis and medical data.
+                Fast, modern, secure and professional healthcare prediction system.
+            </p>
+            <a href="#about" class="btn">Learn More</a>
+        </div>
+
+        <!-- RIGHT FORM -->
+        <div class="card">
+            <h2>🫀🧠 Stroke Prediction</h2>
+            
+            <div class="form-grid">
+                <div class="input-box">
+                    <select id="gender">
+                        <option value="">Gender</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                    </select>
+                </div>
+                <div class="input-box">
+                    <input type="number" id="age" placeholder="Age">
+                </div>
+                <div class="input-box">
+                    <select id="hypertension">
+                        <option value="">Hypertension</option>
+                        <option>Yes</option>
+                        <option>No</option>
+                    </select>
+                </div>
+                <div class="input-box">
+                    <select id="heart">
+                        <option value="">Heart Disease</option>
+                        <option>Yes</option>
+                        <option>No</option>
+                    </select>
+                </div>
+                <div class="input-box full-width">
+                    <select id="married">
+                        <option value="">Ever Married</option>
+                        <option>Yes</option>
+                        <option>No</option>
+                    </select>
+                </div>
+                <div class="input-box">
+                    <select id="work">
+                        <option value="">Work Type</option>
+                        <option>Private</option>
+                        <option>Self-employed</option>
+                        <option>Govt Job</option>
+                        <option>Children</option>
+                    </select>
+                </div>
+                <div class="input-box">
+                    <select id="residence">
+                        <option value="">Residence</option>
+                        <option>Urban</option>
+                        <option>Rural</option>
+                    </select>
+                </div>
+                <div class="input-box">
+                    <input type="number" id="glucose" placeholder="Avg Glucose">
+                </div>
+                <div class="input-box">
+                    <input type="number" id="bmi" placeholder="BMI">
+                </div>
+                <div class="input-box full-width">
+                    <select id="smoking">
+                        <option value="">Smoking Status</option>
+                        <option>Never Smoked</option>
+                        <option>Formerly Smoked</option>
+                        <option>Smokes</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="predict-btn" onclick="predictStroke()">
+                Predict Stroke Risk
+            </button>
+
+            <div class="result" id="result"></div>
+        </div>
+
+    </section>
+
+    <!-- ABOUT -->
+    <section class="about" id="about">
+        <h2>About The Program</h2>
+        <p>
+            The AI Stroke Prediction System is an advanced healthcare application
+            developed using artificial intelligence and predictive analytics.
+            The system analyzes health-related parameters including age,
+            glucose level, BMI, hypertension, heart disease and lifestyle factors
+            to estimate the probability of stroke risk.
+        </p>
+        <br>
+        <p>
+            This platform supports early risk detection and preventive healthcare
+            decisions using intelligent AI-powered analysis. It is designed to
+            provide fast, accurate and user-friendly healthcare assistance.
+        </p>
+    </section>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        function predictStroke() {
+            let age = parseInt(document.getElementById("age").value);
+            let glucose = parseFloat(document.getElementById("glucose").value);
+            let bmi = parseFloat(document.getElementById("bmi").value);
+
+            let hypertension = document.getElementById("hypertension").value;
+            let heart = document.getElementById("heart").value;
+            let smoking = document.getElementById("smoking").value;
+
+            let result = document.getElementById("result");
+
+            if (isNaN(age) || isNaN(glucose) || isNaN(bmi)) {
+                result.innerHTML = "⚠ Please fill all required fields";
+                result.style.color = "yellow";
+                return;
+            }
+
+            let riskScore = 0;
+
+            if (age > 60) riskScore += 3;
+            else if (age > 45) riskScore += 2;
+
+            if (glucose > 180) riskScore += 3;
+            else if (glucose > 140) riskScore += 2;
+
+            if (bmi > 35) riskScore += 2;
+            else if (bmi > 28) riskScore += 1;
+
+            if (hypertension === "Yes") riskScore += 2;
+            if (heart === "Yes") riskScore += 2;
+
+            if (smoking === "Smokes") riskScore += 2;
+            else if (smoking === "Formerly Smoked") riskScore += 1;
+
+            if (riskScore >= 8) {
+                result.innerHTML = "🔴 High Stroke Risk Detected";
+                result.style.color = "#ff4d4d";
+            } else if (riskScore >= 5) {
+                result.innerHTML = "🟠 Moderate Stroke Risk";
+                result.style.color = "orange";
+            } else {
+                result.innerHTML = "🟢 Low Stroke Risk";
+                result.style.color = "#00ff99";
+            }
+        }
+
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 40;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+
+                const size = Math.random() * 4 + 1 + 'px';
+                particle.style.width = size;
+                particle.style.height = size;
+
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+
+                const xMove = (Math.random() - 0.5) * 300 + 'px';
+                const yMove = (Math.random() - 0.5) * 300 + 'px';
+                particle.style.setProperty('--x', xMove);
+                particle.style.setProperty('--y', yMove);
+
+                const duration = Math.random() * 15 + 10 + 's';
+                const delay = Math.random() * 10 + 's';
+                particle.style.setProperty('--duration', duration);
+                particle.style.animationDelay = delay;
+
+                container.appendChild(particle);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', createParticles);
+    </script>
+</body>
+
+</html>
